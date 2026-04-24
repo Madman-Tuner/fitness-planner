@@ -1,0 +1,9 @@
+{
+	local_certs
+	default_sni {$APP_DOMAIN:localhost}
+}
+
+{$APP_DOMAIN:localhost} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

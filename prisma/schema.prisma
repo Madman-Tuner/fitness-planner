@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SessionStatus {
+  ACTIVE
+  COMPLETED
+}
+
+model Person {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  plans     PersonPlan[]
+  sessions  WorkoutSession[]
+}
+
+model PlanTemplate {
+  id          String                 @id @default(cuid())
+  name        String                 @unique
+  description String?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  exercises   PlanTemplateExercise[]
+  personPlans PersonPlan[]
+}
+
+model PlanTemplateExercise {
+  id                 String       @id @default(cuid())
+  templateId         String
+  template           PlanTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  sortOrder          Int
+  name               String
+  machine            String?
+  machineSetting     String?
+  targetWeight       Float?
+  targetReps         Int?
+  targetSets         Int?
+  showMachine        Boolean      @default(true)
+  showMachineSetting Boolean      @default(true)
+  showWeight         Boolean      @default(true)
+  showReps           Boolean      @default(true)
+  showSets           Boolean      @default(true)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([templateId, sortOrder])
+}
+
+model PersonPlan {
+  id               String               @id @default(cuid())
+  personId         String
+  person           Person               @relation(fields: [personId], references: [id], onDelete: Cascade)
+  sourceTemplateId String?
+  sourceTemplate   PlanTemplate?        @relation(fields: [sourceTemplateId], references: [id], onDelete: SetNull)
+  name             String
+  description      String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  exercises        PersonPlanExercise[]
+  sessions         WorkoutSession[]
+
+  @@index([personId, name])
+}
+
+model PersonPlanExercise {
+  id                 String     @id @default(cuid())
+  personPlanId       String
+  personPlan         PersonPlan @relation(fields: [personPlanId], references: [id], onDelete: Cascade)
+  sortOrder          Int
+  name               String
+  machine            String?
+  machineSetting     String?
+  targetWeight       Float?
+  targetReps         Int?
+  targetSets         Int?
+  showMachine        Boolean    @default(true)
+  showMachineSetting Boolean    @default(true)
+  showWeight         Boolean    @default(true)
+  showReps           Boolean    @default(true)
+  showSets           Boolean    @default(true)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@index([personPlanId, sortOrder])
+}
+
+model WorkoutSession {
+  id           String                 @id @default(cuid())
+  personId     String
+  person       Person                 @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personPlanId String
+  personPlan   PersonPlan             @relation(fields: [personPlanId], references: [id], onDelete: Cascade)
+  status       SessionStatus          @default(ACTIVE)
+  startedAt    DateTime               @default(now())
+  endedAt      DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  exercises    WorkoutSessionExercise[]
+  events       WorkoutEventLog[]
+
+  @@index([personId, status])
+  @@index([personPlanId, status])
+}
+
+model WorkoutSessionExercise {
+  id                 String         @id @default(cuid())
+  sessionId          String
+  session            WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sourceExerciseId   String?
+  sortOrder          Int
+  name               String
+  machine            String?
+  machineSetting     String?
+  targetWeight       Float?
+  targetReps         Int?
+  targetSets         Int?
+  showMachine        Boolean        @default(true)
+  showMachineSetting Boolean        @default(true)
+  showWeight         Boolean        @default(true)
+  showReps           Boolean        @default(true)
+  showSets           Boolean        @default(true)
+  completedSets      Int            @default(0)
+  completed          Boolean        @default(false)
+  actualWeight       Float?
+  actualReps         Int?
+  updatedAt          DateTime       @updatedAt
+  createdAt          DateTime       @default(now())
+  events             WorkoutEventLog[]
+
+  @@index([sessionId, sortOrder])
+}
+
+model WorkoutEventLog {
+  id                String                  @id @default(cuid())
+  sessionId         String
+  session           WorkoutSession          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionExerciseId String?
+  sessionExercise   WorkoutSessionExercise? @relation(fields: [sessionExerciseId], references: [id], onDelete: SetNull)
+  type              String
+  payload           Json?
+  createdAt         DateTime                @default(now())
+
+  @@index([sessionId, createdAt])
+}
